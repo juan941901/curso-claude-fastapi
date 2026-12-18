@@ -1,0 +1,13 @@
+[project]
+name = "curso-claude-fastapi"
+version = "0.1.0"
+requires-python = ">=3.15"
+dependencies = [
+    "fastapi[standard]>=0.168.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
