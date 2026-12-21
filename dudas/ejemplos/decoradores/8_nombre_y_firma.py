@@ -14,27 +14,34 @@ def en_mayusculas(funcion: Callable) -> Callable:
 
 def solo_un_plato(funcion: Callable) -> Callable:
     @wraps(funcion)
-    def envoltura(plato):                     # firma fija: solo sirve para 1 argumento
-        return funcion(plato)
+    def envoltura(*args, **kwargs):                    
+        return funcion(*args, **kwargs)
 
     return envoltura
+
+def con_napa(funcion: Callable) -> Callable:
+    @wraps(funcion)
+    def wrapper(*args, **kwargs):                    
+        resultado = funcion(*args, **kwargs)
+        return resultado + "con su ñapita"
+    return wrapper
 
 
 @en_mayusculas
 def preparar_receta(plato: str, porciones: int) -> str:
     return f"{porciones} porciones de {plato}"
 
-
-@solo_un_plato
+@en_mayusculas
+@con_napa
 def servir(plato: str) -> str:
     return f"sirviendo {plato}"
 
-
-@solo_un_plato
+@en_mayusculas
+@con_napa
 def servir_varios(plato: str, porciones: int) -> str:
     return f"sirviendo {porciones} de {plato}"
 
 
 print(preparar_receta("arepas", 4))
 print(servir("ajiaco"))
-print(servir_varios("ajiaco", 2))  # falla: la envoltura solo acepta 1 argumento
+print(servir_varios("ajiaco", 2))  

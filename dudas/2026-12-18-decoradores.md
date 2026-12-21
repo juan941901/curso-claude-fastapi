@@ -360,3 +360,69 @@ TypeError: servir_varios() takes 1 positional argument but 2 were given
 
 `en_mayusculas` usa una envoltura llamada `lo_que_yo_quiera` y cambia el resultado;
 `solo_un_plato` tiene firma fija y falla con una función de 2 parámetros.
+
+## Seguimiento 4 · ¿Un decorador es una capa que se ejecuta antes y después de la función?
+
+*"Un decorador es la forma de agregar una capa de ejecución antes y después de otra función…
+`en_mayusculas` actúa después de retornar el resultado, y `solo_un_plato` no ejecuta nada porque
+no tiene lógica adicional."*
+
+**Casi todo correcto.** Tres matices:
+
+1. **Antes, después, ambos o ninguno.** La envoltura *puede* ejecutar código antes y/o después,
+   pero no está obligada. Incluso puede no llamar a la original (por ejemplo, un decorador que
+   compruebe permisos y la bloquee). Definición precisa: un decorador es una función que recibe
+   una función y devuelve otra que **la reemplaza**.
+2. **`en_mayusculas`:** correcto. Llama a la original, recibe `"4 porciones de arepas"` y,
+   *después*, devuelve `resultado.upper()`.
+3. **`solo_un_plato`:**
+   - Con `servir` es cierto que no añade lógica. Pero sí "se ejecuta": al llamar `servir("ajiaco")`
+     en realidad se llama a `envoltura("ajiaco")`, que reenvía la llamada a la original.
+   - Con `servir_varios` **no es que no haga nada: falla.** `envoltura(plato)` solo acepta 1
+     argumento, así que `servir_varios("ajiaco", 2)` lanza
+     `TypeError: servir_varios() takes 1 positional argument but 2 were given`.
+     La original nunca llega a ejecutarse. Ese es el objetivo del ejemplo: la firma de la
+     envoltura limita qué se puede pasar; por eso se usa `*args, **kwargs`.
+     (El mensaje dice `servir_varios` y no `envoltura` por `@wraps`.)
+
+Además, hay **dos momentos** distintos (`ejemplos/decoradores/9_cuando_se_ejecuta.py`):
+
+```
+[decorador] envolviendo cocinar (una sola vez, al definirla)
+--- empiezan las llamadas ---
+  [envoltura] ANTES de llamar a la original
+  [original] cocinando sancocho
+  [envoltura] DESPUÉS de llamar a la original
+sancocho listo
+  [envoltura] ANTES de llamar a la original
+  [original] cocinando bandeja paisa
+  [envoltura] DESPUÉS de llamar a la original
+bandeja paisa listo
+```
+
+- El cuerpo del **decorador** corre una sola vez, cuando Python lee `@anunciar def cocinar`.
+- La **envoltura** corre en cada llamada.
+
+## Seguimiento 5 · Retos: arreglar `solo_un_plato`, crear `con_napa` y apilar decoradores
+
+**Reto 1 · Arreglar.** Hacer que `servir_varios("ajiaco", 2)` funcione sin tocar la función.
+Solución de la persona: cambiar `envoltura(plato)` por `envoltura(*args, **kwargs)` y la llamada
+por `funcion(*args, **kwargs)` → `sirviendo 2 de ajiaco`.
+- ✅ Hacen falta los dos cambios: con solo el primero, `plato` ya no existiría.
+- ⚠️ "Recibe los parámetros a través de una tupla" solo es cierto para los argumentos posicionales:
+  `servir_varios(plato="ajiaco", porciones=2)` los recibe en `kwargs` (comprobado: funciona igual).
+
+**Duda intermedia.** `@en_mayusculas, @propina` es un `SyntaxError`: se apila un decorador por
+línea, y el más cercano a la función se aplica primero (`ejemplos/decoradores/10_apilar_decoradores.py`).
+
+**Reto 2 · Crear y combinar.** `con_napa` añade un texto al resultado y se apila bajo `@en_mayusculas`:
+
+```
+SIRVIENDO AJIACOCON SU ÑAPITA
+SIRVIENDO 2 DE AJIACOCON SU ÑAPITA
+```
+
+- ✅ `*args, **kwargs` + `@wraps`, y modifica el resultado *después* de llamar a la original.
+- ✅ Orden: `con_napa` es la capa interna, así que la ñapita también pasa a mayúsculas.
+- 🔧 Falta un espacio: `" con su ñapita"`.
+- 🧪 Siguiente: invertir el orden de los decoradores y predecir si la ñapita sale en minúsculas.
